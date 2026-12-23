@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>デジタルギフトカード | 整体・鍼灸Fany</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: #f0f6fb;
+      color: #1e293b;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 380px;
+      border-radius: 18px;
+      box-shadow: 0 12px 30px rgba(1, 115, 188, 0.16);
+      overflow: hidden;
+      border-top: 3px solid #d4af37;
+    }
+    .card-header {
+      background: linear-gradient(135deg, #0173BC 0%, #01538a 100%);
+      padding: 24px 20px;
+      color: #ffffff;
+      position: relative;
+      border-bottom: 2px solid #d4af37;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #f3d266;
+      margin-bottom: 6px;
+    }
+    .salon-name {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+    .card-body {
+      padding: 22px 20px;
+    }
+    .recipient {
+      font-size: 18px;
+      font-weight: 700;
+      color: #01538a;
+    }
+    .message {
+      font-size: 14px;
+      color: #475569;
+      line-height: 1.6;
+      margin-top: 8px;
+      white-space: pre-wrap;
+    }
+    .stamp-box {
+      background: #f5f9fd;
+      border: 1px solid #cce3f5;
+      border-radius: 12px;
+      padding: 16px;
+      margin: 20px 0;
+    }
+    .stamp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 14px;
+    }
+    .stamp-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0173BC;
+    }
+    .stamp-count {
+      font-size: 20px;
+      font-weight: 700;
+      color: #01538a;
+    }
+    .stamps {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+    .stamp {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .stamp.active {
+      background: linear-gradient(135deg, #0173BC 0%, #015a94 100%);
+      color: #f3d266;
+      border: 1.5px solid #d4af37;
+      box-shadow: 0 3px 8px rgba(1, 115, 188, 0.25);
+    }
+    .stamp.used {
+      background: #e6eef5;
+      color: #8ba3b8;
+      border: 1px dashed #b4c8da;
+    }
+    .info-list {
+      border-top: 1px solid #e6eef5;
+      padding-top: 14px;
+      font-size: 13px;
+    }
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .info-row:last-child { margin-bottom: 0; }
+    .info-key { color: #64748b; }
+    .info-val { color: #1e293b; font-weight: 600; }
+    .card-footer {
+      padding: 0 20px 22px;
+    }
+    .btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: linear-gradient(135deg, #0173BC 0%, #015a94 100%);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 14px;
+      border-radius: 10px;
+      border-bottom: 2px solid #d4af37;
+      transition: opacity 0.2s;
+    }
+    .btn:active { opacity: 0.85; }
+    .status {
+      text-align: center;
+      padding: 40px 20px;
+      color: #64748b;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="card" id="card">
+    <div class="status" id="loading">カードを読み込んでいます...</div>
+  </div>
+
+  <script>
+    // 現在のGASウェブアプリURL
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxb29ovkhu-JXhC9JB41ZBhnozLOihSz0uuPbAiWvqnBZFWT7CQ-DkuLi8Z_6wrqzwU/exec';
+    // ご予約ボタンのURL
+    const RESERVE_URL = 'https://online.peakmanager.com/r2p5i0?tag=eNpLtDK0qi62MjSyUsovKMnMzytJTI_PTFGyLrYys1IyMTSxMDNXsq4FXDD1BQuj';
+
+    async function loadGiftCard() {
+      const params = new URLSearchParams(window.location.search);
+      const id = params.get('id');
+      const cardEl = document.getElementById('card');
+
+      if (!id) {
+        cardEl.innerHTML = '<div class="status">カードIDが指定されていません。</div>';
+        return;
+      }
+
+      try {
+        const res = await fetch(`${GAS_API_URL}?type=gift&id=${encodeURIComponent(id)}`);
+        const data = await res.json();
+
+        if (!data.found) {
+          cardEl.innerHTML = '<div class="status">該当するギフトカードが見つかりませんでした。</div>';
+          return;
+        }
+
+        // 総回数と残回数に合わせてスタンプを自動生成
+        let stampsHtml = '';
+        for (let i = 0; i < data.total; i++) {
+          if (i < data.remaining) {
+            stampsHtml += '<div class="stamp active">●</div>';
+          } else {
+            stampsHtml += '<div class="stamp used">済</div>';
+          }
+        }
+
+        cardEl.innerHTML = `
+          <div class="card-header">
+            <div class="badge">DIGITAL GIFT CARD</div>
+            <div class="salon-name">整体・鍼灸Fany</div>
+          </div>
+          <div class="card-body">
+            <div class="recipient">${data.recipient || ''} 様</div>
+            <div class="message">${data.message || ''}</div>
+
+            <div class="stamp-box">
+              <div class="stamp-header">
+                <span class="stamp-label">残り回数</span>
+                <span class="stamp-count">${data.remaining} / ${data.total} 回</span>
+              </div>
+              <div class="stamps">${stampsHtml}</div>
+            </div>
+
+            <div class="info-list">
+              <div class="info-row">
+                <span class="info-key">カードID</span>
+                <span class="info-val">${data.id}</span>
+              </div>
+              <div class="info-row">
+                <span class="info-key">メニュー</span>
+                <span class="info-val">ボディ メンテナンス</span>
+              </div>
+            </div>
+          </div>
+          <div class="card-footer">
+            <a class="btn" href="${RESERVE_URL}" target="_blank" rel="noopener">ご予約・お問い合わせ</a>
+          </div>
+        `;
+      } catch (err) {
+        cardEl.innerHTML = '<div class="status">読み込みに失敗しました。時間をおいて再度お試しください。</div>';
+      }
+    }
+
+    loadGiftCard();
+  </script>
+</body>
+</html>
